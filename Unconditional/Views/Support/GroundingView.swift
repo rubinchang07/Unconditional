@@ -6,6 +6,9 @@ import SwiftUI
 struct GroundingView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage(OrbPalette.storageKey) private var palette: OrbPalette = .midnight
+    /// Set when it's one step inside something else ("just a moment" in i'm spiraling):
+    /// then it calls this instead of closing, and skips its own ending and background.
+    var onFinish: (() -> Void)? = nil
 
     private struct Sense {
         let count: Int
@@ -96,13 +99,15 @@ struct GroundingView: View {
                         .frame(minHeight: 44)
                 }
                 Spacer()
-                Button(finished ? "done" : "stop") { dismiss() }
+                Button(finished ? "done" : (onFinish == nil ? "stop" : "that's enough")) { leave() }
                     .buttonStyle(.paper)
-                    .frame(maxWidth: finished ? .infinity : 140)
+                    .frame(maxWidth: finished ? .infinity : 160)
             }
         }
         .padding(28)
-        .background(Color(uiColor: .systemBackground).ignoresSafeArea())
+        .background {
+            if onFinish == nil { Color(uiColor: .systemBackground).ignoresSafeArea() }
+        }
         .animation(.calm, value: finished)
     }
 
@@ -119,6 +124,10 @@ struct GroundingView: View {
         }
     }
 
+    private func leave() {
+        if let onFinish { onFinish() } else { dismiss() }
+    }
+
     private func next() {
         guard !changing else { return }
         changing = true
@@ -129,6 +138,10 @@ struct GroundingView: View {
             noticed = 0
             if index + 1 < senses.count {
                 index += 1
+            } else if let onFinish {
+                changing = false
+                onFinish()
+                return
             } else {
                 withAnimation(.calm) { finished = true }
             }

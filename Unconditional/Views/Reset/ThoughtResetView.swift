@@ -1,10 +1,11 @@
 import SwiftUI
 import SwiftData
 
-/// "I'm spiraling": first, a choice of how much. "Just a moment" is one breath, one kind
-/// sentence and one anchor, about fifteen seconds. "Work through it" is the whole way,
+/// "I'm spiraling": first, a choice of how much. "Just a moment" is one small thing for the
+/// body (two breaths, a hug, or 5-4-3-2-1, whichever helped last time sits first), then one
+/// kind sentence and one anchor. "Work through it" is the whole way,
 /// one calm moment at a time, with as little to read as possible.
-/// 1. Breathe: the orb breathes three slow breaths, and you breathe with it.
+/// 1. Breathe: the orb breathes three short breaths, and you breathe with it.
 /// 2. Pick: a few heavy words drift by (your loops among them). Tap what's in your head.
 /// 3. Order: put the words in the order they lead into each other.
 /// 4. The stream: the words sit along a stream in that order. Drag across between two
@@ -30,6 +31,10 @@ struct ThoughtResetView: View {
     @State private var momentStart = Date.now
     @State private var momentDone = false
     @State private var momentAnchor: AnyAnchor?
+    /// What's helping in "just a moment". Nil while you choose.
+    @State private var calm: CalmChoice?
+    /// The one you chose last time comes first, a little stronger than the others.
+    @AppStorage(CalmChoice.storageKey) private var lastCalm: CalmChoice = .breathe
     @State private var pool: [String] = []
     @State private var picked: [String] = []
     @State private var own = ""
@@ -108,7 +113,7 @@ struct ThoughtResetView: View {
     // MARK: - 0. How much right now?
 
     /// The more overwhelming the moment, the less the app should ask. So first:
-    /// just a moment (about fifteen seconds), or the whole way through.
+    /// just a moment (one small thing for the body), or the whole way through.
     private var chooseStep: some View {
         VStack(spacing: 22) {
             Spacer()
@@ -119,7 +124,8 @@ struct ThoughtResetView: View {
             Spacer()
             VStack(spacing: 12) {
                 Button("just a moment") {
-                    momentStart = .now
+                    calm = nil
+                    momentDone = false
                     momentAnchor = AnyAnchor.random(laughs: laughs, photos: photos, wins: wins,
                                                     values: values, words: reminders)
                     go(.moment)
@@ -142,54 +148,137 @@ struct ThoughtResetView: View {
         .transition(.calmSwap())
     }
 
-    /// One breath with the orb, one kind sentence, one thing from Anchors, done.
+    /// One small thing for the body, then one kind sentence and one thing from Anchors, done.
     private var momentStep: some View {
-        TimelineView(.animation(paused: reduceMotion || momentDone)) { timeline in
-            let time = timeline.date.timeIntervalSince(momentStart)
-            VStack(spacing: 22) {
-                Spacer()
-                OrbView(palette: orbPalette, speed: 0.5, state: momentDone ? .settling : .breathing, exercise: true)
-                    .frame(width: 180, height: 180)
-                    .scaleEffect(momentDone || reduceMotion ? 0.85 : 0.7 + 0.35 * ResetWords.breath(at: time))
-                if momentDone {
-                    Text("This is a hard moment, and it will pass. You don't have to solve anything right now.")
-                        .font(.system(.title3, design: .serif))
-                        .multilineTextAlignment(.center)
-                        .transition(.calmSwap())
-                    if let momentAnchor {
-                        AnchorCard(anchor: momentAnchor)
-                            .frame(maxWidth: .infinity)
-                            .paperCard(padding: 14)
-                            .transition(.scale(scale: 0.9).combined(with: .opacity))
+        ZStack {
+            if momentDone {
+                momentEnding
+            } else if let calm {
+                switch calm {
+                case .breathe: momentBreathe
+                case .hug:
+                    VStack(spacing: 22) {
+                        Spacer()
+                        HugView(palette: orbPalette) { finishMoment() }
+                        Spacer()
+                        showMeNow
                     }
-                } else {
-                    Text((ResetWords.isInhaling(at: time) && time < ResetWords.breathLength) ? "breathe in as it grows" : "breathe out as it shrinks")
-                        .font(.system(.title3, design: .serif))
-                        .contentTransition(.opacity)
-                        .animation(.easeInOut(duration: 0.6), value: ResetWords.isInhaling(at: time) && time < ResetWords.breathLength)
-                }
-                Spacer()
-                if momentDone {
-                    Button("Done") { dismiss() }
-                        .buttonStyle(.paper)
-                        .padding(.bottom, 12)
+                    .padding(.horizontal, 28)
+                    .transition(.calmSwap())
+                case .ground:
+                    // Grounding has its own quiet way out ("that's enough").
+                    GroundingView { finishMoment() }
                         .transition(.calmSwap())
-                } else {
-                    // The breath is the default, never a wait: skip straight to the words.
-                    Button("show me now") { withAnimation(.calm) { momentDone = true } }
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .frame(minHeight: 44)
-                        .padding(.bottom, 12)
+                }
+            } else {
+                calmChoices
+            }
+        }
+        .transition(.calmSwap())
+    }
+
+    /// Breathe, hug, or 5-4-3-2-1: three soft words under the orb, no boxes.
+    /// The one that helped last time comes first and sits a little stronger.
+    private var calmChoices: some View {
+        let order = [lastCalm] + CalmChoice.allCases.filter { $0 != lastCalm }
+        return VStack(spacing: 22) {
+            Spacer()
+            OrbView(palette: orbPalette, speed: 0.5, state: .resting, exercise: true)
+                .frame(width: 150, height: 150)
+            Spacer()
+            HStack(spacing: 30) {
+                ForEach(order) { choice in
+                    let first = choice == lastCalm
+                    Button {
+                        lastCalm = choice
+                        momentStart = .now
+                        withAnimation(.calm) { calm = choice }
+                    } label: {
+                        VStack(spacing: 8) {
+                            Image(systemName: choice.symbol)
+                                .font(.title3)
+                                .foregroundStyle(.tint.opacity(first ? 1 : 0.55))
+                            Text(choice.label)
+                                .font(.system(first ? .body : .callout, design: .serif))
+                                .foregroundStyle(first ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+                        }
+                        .frame(minWidth: 64, minHeight: 64)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                 }
             }
+            Spacer()
+            showMeNow
+        }
+        .padding(.horizontal, 28)
+        .transition(.calmSwap())
+    }
+
+    /// Two short breaths with the orb.
+    private var momentBreathe: some View {
+        TimelineView(.animation(paused: reduceMotion)) { timeline in
+            let time = timeline.date.timeIntervalSince(momentStart)
+            let length = ResetWords.breathLength * Double(ResetWords.momentBreaths)
+            let inhaling = ResetWords.isInhaling(at: time) && time < length
+            VStack(spacing: 22) {
+                Spacer()
+                OrbView(palette: orbPalette, speed: 0.5, state: .breathing, exercise: true)
+                    .frame(width: 180, height: 180)
+                    .scaleEffect(reduceMotion ? 0.85 : 0.7 + 0.35 * ResetWords.breath(at: min(time, length - 0.01)))
+                Text(inhaling ? "breathe in as it grows" : "breathe out as it shrinks")
+                    .font(.system(.title3, design: .serif))
+                    .contentTransition(.opacity)
+                    .animation(.easeInOut(duration: 0.6), value: inhaling)
+                Spacer()
+                showMeNow
+            }
             .padding(.horizontal, 28)
+            .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: inhaling)
         }
         .transition(.calmSwap())
         .task {
-            try? await Task.sleep(for: .seconds(reduceMotion ? 2 : ResetWords.breathLength))
-            if !momentDone { withAnimation(.calm) { momentDone = true } }
+            try? await Task.sleep(for: .seconds(reduceMotion ? 3 : ResetWords.breathLength * Double(ResetWords.momentBreaths)))
+            if !Task.isCancelled { finishMoment() }
         }
+    }
+
+    /// The kind sentence and one anchor, after whatever helped.
+    private var momentEnding: some View {
+        VStack(spacing: 22) {
+            Spacer()
+            OrbView(palette: orbPalette, speed: 0.5, state: .settling, exercise: true)
+                .frame(width: 180, height: 180)
+                .scaleEffect(0.85)
+            Text("This is a hard moment, and it will pass. You don't have to solve anything right now.")
+                .font(.system(.title3, design: .serif))
+                .multilineTextAlignment(.center)
+            if let momentAnchor {
+                AnchorCard(anchor: momentAnchor)
+                    .frame(maxWidth: .infinity)
+                    .paperCard(padding: 14)
+            }
+            Spacer()
+            Button("Done") { dismiss() }
+                .buttonStyle(.paper)
+                .padding(.bottom, 12)
+        }
+        .padding(.horizontal, 28)
+        .transition(.calmSwap())
+    }
+
+    /// Nothing here is ever a wait: skip straight to the words.
+    private var showMeNow: some View {
+        Button("show me now") { finishMoment() }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .frame(minHeight: 44)
+            .padding(.bottom, 12)
+    }
+
+    private func finishMoment() {
+        guard step == .moment, !momentDone else { return }
+        withAnimation(.calm) { momentDone = true }
     }
 
     // MARK: - 1. Breathe
@@ -581,19 +670,24 @@ struct ThoughtResetView: View {
 
 /// The words and timings behind "i'm spiraling".
 enum ResetWords {
-    /// One breath: four seconds in, six out.
-    static let breathLength = Rhythm.breath
+    /// One short breath for a hard moment: three seconds in, five out, no hold.
+    /// (Shorter than the orb's resting breath, so it never feels like a task.)
+    static let inhale = 3.0
+    static let exhale = 5.0
+    static let breathLength = inhale + exhale
+    /// How many breaths "just a moment" takes when you choose to breathe.
+    static let momentBreaths = 2
 
-    /// The first four seconds of each breath are breathing in.
+    /// The first part of each breath is breathing in.
     static func isInhaling(at time: Double) -> Bool {
-        time.truncatingRemainder(dividingBy: breathLength) < 4
+        time.truncatingRemainder(dividingBy: breathLength) < inhale
     }
 
     /// How full the breath is, 0 to 1, at a moment in time.
     static func breath(at time: Double) -> Double {
         func ease(_ x: Double) -> Double { let x = min(max(x, 0), 1); return x * x * (3 - 2 * x) }
         let phase = time.truncatingRemainder(dividingBy: breathLength)
-        return phase < 4 ? ease(phase / 4) : 1 - ease((phase - 4) / 6)
+        return phase < inhale ? ease(phase / inhale) : 1 - ease((phase - inhale) / exhale)
     }
 
     /// A few heavy words, each a different kind of weight, so none repeat each other.
@@ -653,5 +747,29 @@ enum ResetWords {
             }
         }
         return result
+    }
+}
+
+/// The small things for the body in "just a moment".
+enum CalmChoice: String, CaseIterable, Identifiable {
+    case breathe, hug, ground
+
+    static let storageKey = "lastCalmChoice"
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .breathe: "breathe"
+        case .hug: "hug"
+        case .ground: "5-4-3-2-1"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .breathe: "wind"
+        case .hug: "heart"
+        case .ground: "hand.raised"
+        }
     }
 }

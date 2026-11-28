@@ -241,12 +241,24 @@ struct ReflectTests {
 /// I'm spiraling: breathing, floating words.
 @MainActor
 struct SpiralingTests {
-    @Test("A breath fills over four seconds and empties over six")
+    @Test("A short breath fills over three seconds and empties over five")
     func breath() {
         #expect(ResetWords.breath(at: 0) == 0)
-        #expect(ResetWords.breath(at: 4) == 1)
-        #expect(ResetWords.breath(at: 7) > 0 && ResetWords.breath(at: 7) < 1)
-        #expect(ResetWords.breath(at: 10) == 0)
+        #expect(ResetWords.breath(at: 3) == 1)
+        #expect(ResetWords.breath(at: 5.5) > 0 && ResetWords.breath(at: 5.5) < 1)
+        #expect(ResetWords.breath(at: 8) == 0)
+        #expect(ResetWords.isInhaling(at: 2.9) && !ResetWords.isInhaling(at: 3.1))
+    }
+
+    @Test("The hug wraps in, squeezes three times, and lets go")
+    func hug() {
+        #expect(HugView.hold(at: 0) == 0)
+        #expect(HugView.hold(at: HugView.arrive) == 1)
+        #expect(HugView.hold(at: HugView.length) == 0)
+        #expect(HugView.press(at: 1) == 0)
+        #expect(HugView.press(at: HugView.arrive + HugView.squeeze / 2) > 0.99)
+        #expect(HugView.squeezeIndex(at: HugView.length) == HugView.squeezes - 1)
+        #expect(HugView.length >= 20 && HugView.length <= 30)
     }
 
     @Test("Your loops float first, then words that don't overlap them, nine at most")
