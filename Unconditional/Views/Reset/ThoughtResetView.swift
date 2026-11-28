@@ -6,7 +6,8 @@ import SwiftData
 /// kind sentence and one anchor. "Work through it" is the whole way,
 /// one calm moment at a time, with as little to read as possible.
 /// 1. Breathe: the orb breathes three short breaths, and you breathe with it.
-/// 2. Pick: a few heavy words drift by (your loops among them). Tap what's in your head.
+/// 2. Pick: a few heavy words drift by (your loops among them, and a few you picked in past
+///    spirals, marked by a faint dot). Tap what's in your head. Long-press a past word to forget it.
 /// 3. Order: put the words in the order they lead into each other.
 /// 4. The stream: the words sit along a stream in that order. Drag across between two
 ///    of them to dam it: above, a still pool; below, the cut-off words stay on a dry bed.
@@ -35,6 +36,11 @@ struct ThoughtResetView: View {
     @State private var calm: CalmChoice?
     /// The one you chose last time comes first, a little stronger than the others.
     @AppStorage(CalmChoice.storageKey) private var lastCalm: CalmChoice = .breathe
+    /// Words you picked in past spirals, newest first. Only ever what you tapped or typed
+    /// here, never anything taken from your check-ins.
+    @AppStorage(PastWords.storageKey) private var pastWords = ""
+    /// Words you asked to forget: they never come back on their own.
+    @AppStorage(PastWords.forgottenKey) private var forgottenWords = ""
     @State private var pool: [String] = []
     @State private var picked: [String] = []
     @State private var own = ""
@@ -106,7 +112,11 @@ struct ThoughtResetView: View {
                 }
             }
             .keyboardDoneButton()
-            .onAppear { if pool.isEmpty { pool = ResetWords.pool(loops: loops.map(\.name)) } }
+            .onAppear {
+                if pool.isEmpty {
+                    pool = ResetWords.pool(loops: loops.map(\.name), past: PastWords.list(pastWords))
+                }
+            }
         }
     }
 
@@ -359,6 +369,7 @@ struct ThoughtResetView: View {
                         ForEach(Array(pool.enumerated()), id: \.element) { index, word in
                             let home = spots[index]
                             let isPicked = picked.contains(word)
+                            let isPast = PastWords.list(pastWords).contains(word.lowercased())
                             Button {
                                 withAnimation(.calm) {
                                     if isPicked { picked.removeAll { $0 == word } } else { picked.append(word) }
@@ -370,9 +381,23 @@ struct ThoughtResetView: View {
                                     .padding(.horizontal, 14)
                                     .padding(.vertical, 9)
                                     .background(isPicked ? AnyShapeStyle(.tint) : AnyShapeStyle(.tint.opacity(0.1)), in: Capsule())
+                                    // A faint dot: you've had this one before.
+                                    .overlay(alignment: .topTrailing) {
+                                        if isPast {
+                                            Circle()
+                                                .fill(.tint.opacity(0.45))
+                                                .frame(width: 5, height: 5)
+                                                .offset(x: -6, y: 3)
+                                        }
+                                    }
                                     .fixedSize()
                             }
                             .buttonStyle(.plain)
+                            .contextMenu {
+                                if isPast {
+                                    Button("forget this word", systemImage: "xmark") { forget(word) }
+                                }
+                            }
                             .position(x: home.x + 10 * Rhythm.sway(t, beats: 0.5, phase: Double(index) * 1.3),
                                       y: home.y + 8 * Rhythm.sway(t, beats: 0.5, phase: Double(index) * 0.9 + .pi / 2))
                             .accessibilityAddTraits(isPicked ? .isSelected : [])
@@ -393,7 +418,10 @@ struct ThoughtResetView: View {
             }
             .paperCard(padding: 14)
 
-            Button(picked.isEmpty ? "Skip" : "Next") { go(picked.isEmpty ? .closing : picked.count > 1 ? .order : .stream) }
+            Button(picked.isEmpty ? "Skip" : "Next") {
+                pastWords = PastWords.remember(picked, in: pastWords, forgotten: PastWords.list(forgottenWords))
+                go(picked.isEmpty ? .closing : picked.count > 1 ? .order : .stream)
+            }
                 .buttonStyle(.paper)
                 .padding(.bottom, 8)
         }
@@ -401,11 +429,26 @@ struct ThoughtResetView: View {
         .transition(.calmSwap())
     }
 
+    /// Forget a past word for good: it leaves the screen now and never comes back on its own.
+    private func forget(_ shown: String) {
+        let word = shown.lowercased()
+        pastWords = PastWords.join(PastWords.list(pastWords).filter { $0 != word })
+        let forgotten = PastWords.list(forgottenWords)
+        if !forgotten.contains(word) { forgottenWords = PastWords.join(forgotten + [word]) }
+        let isOwnLoop = loops.contains { $0.name.lowercased() == word }
+        withAnimation(.calm) {
+            picked.removeAll { $0.lowercased() == word }
+            if !isOwnLoop && !ResetWords.common.contains(word) { pool.removeAll { $0.lowercased() == word } }
+        }
+    }
+
     private func addOwn() {
         let word = own.trimmingCharacters(in: .whitespacesAndNewlines)
         own = ""
         typing = false
         guard !word.isEmpty else { return }
+        // Typing a word again on purpose brings it back, even if you once forgot it.
+        forgottenWords = PastWords.join(PastWords.list(forgottenWords).filter { $0 != word.lowercased() })
         withAnimation(.calm) {
             if !pool.contains(word) { pool.append(word) }
             if !picked.contains(word) { picked.append(word) }
@@ -696,10 +739,16 @@ enum ResetWords {
     /// The words that drift by: your loops first, then common ones that don't
     /// overlap with them (no "behind" when you have "Falling behind"). Nine at most,
     /// so they fit on screen with room to breathe.
-    static func pool(loops: [String], limit: Int = 9) -> [String] {
+    /// Your loops first, then up to four words you picked in past spirals, then common words.
+    static func pool(loops: [String], past: [String] = [], limit: Int = 9) -> [String] {
         var result: [String] = []
         for name in loops.map({ $0.lowercased() }) where !result.contains(name) && result.count < 4 {
             result.append(name)
+        }
+        var fromPast = 0
+        for word in past where !result.contains(word) && fromPast < PastWords.shown && result.count < limit {
+            result.append(word)
+            fromPast += 1
         }
         let taken = Set(result.flatMap { $0.split(separator: " ").map(String.init) })
         for word in common where result.count < limit {
@@ -771,5 +820,31 @@ enum CalmChoice: String, CaseIterable, Identifiable {
         case .hug: "heart"
         case .ground: "hand.raised"
         }
+    }
+}
+
+/// Words you picked in past spirals, kept on this device as a short list, newest first.
+enum PastWords {
+    static let storageKey = "spiralPastWords"
+    static let forgottenKey = "spiralForgottenWords"
+    /// How many come back among the floating words.
+    static let shown = 4
+    /// How many are kept at all.
+    static let kept = 12
+
+    static func list(_ stored: String) -> [String] {
+        stored.split(separator: "\n").map(String.init).filter { !$0.isEmpty }
+    }
+
+    static func join(_ words: [String]) -> String { words.joined(separator: "\n") }
+
+    /// Adds this spiral's picks to the front, skipping forgotten ones and repeats.
+    static func remember(_ picks: [String], in stored: String, forgotten: [String]) -> String {
+        var result: [String] = []
+        for word in picks.map({ $0.lowercased() }) + list(stored)
+        where !word.isEmpty && !forgotten.contains(word) && !result.contains(word) {
+            result.append(word)
+        }
+        return join(Array(result.prefix(kept)))
     }
 }
