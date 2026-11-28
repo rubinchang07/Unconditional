@@ -63,18 +63,7 @@ struct RevisitView: View {
             Label(title, systemImage: icon)
                 .font(.system(.title3, design: .serif).weight(.semibold))
                 .softCase()
-            VStack(spacing: 6) {
-                Slider(value: value, in: 0...1)
-                    .accessibilityLabel(title)
-                    .accessibilityValue(value.wrappedValue < 0.5 ? "heavier" : "lighter")
-                HStack {
-                    Text("heavy")
-                    Spacer()
-                    Text("light")
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            }
+            HeavyLightSlider(lightness: value, accessibilityLabel: title)
             Spacer()
             Button("Next", action: next)
                 .buttonStyle(.paper)

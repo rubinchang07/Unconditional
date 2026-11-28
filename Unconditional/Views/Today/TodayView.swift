@@ -1021,21 +1021,10 @@ private struct SitView: View {
                 .brightness(isSet ? 0.06 * (lightness - 0.5) : 0)
                 .scaleEffect(isSet ? 0.85 + 0.25 * lightness : 0.95)
                 .frame(width: 170, height: 170)
-            VStack(spacing: 6) {
-                Slider(value: $lightness, in: 0...1, onEditingChanged: { editing in
-                    if editing { onTouch() }
-                })
-                .accessibilityLabel("How does this sit")
-                .accessibilityValue(isSet ? description : "Not set")
-                HStack {
-                    Text("heavy")
-                    Spacer()
-                    Text("light")
-                }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            }
-            .padding(.horizontal, 8)
+            HeavyLightSlider(lightness: $lightness, accessibilityLabel: "How does this sit",
+                             accessibilityValue: isSet ? description : "Not set",
+                             onEditingChanged: { editing in if editing { onTouch() } })
+                .padding(.horizontal, 8)
             Spacer(minLength: 0)
             Spacer(minLength: 0)
         }
