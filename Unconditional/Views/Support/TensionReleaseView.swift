@@ -7,6 +7,10 @@ struct TensionReleaseView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(OrbPalette.storageKey) private var palette: OrbPalette = .midnight
+    /// Set when it's one step inside something else ("just a moment" in i'm spiraling):
+    /// then it starts right away with no explanation, calls this instead of closing,
+    /// and skips its own ending and background.
+    var onFinish: (() -> Void)? = nil
 
     private struct Area {
         let name: String
@@ -66,13 +70,19 @@ struct TensionReleaseView: View {
                 .frame(minHeight: 50, alignment: .top)
 
             Spacer()
-            Button(finished ? "done" : (started ? "stop" : "start")) {
-                if started { dismiss() } else { Task { await run() } }
+            Button(finished ? "done" : (started ? (onFinish == nil ? "stop" : "that's enough") : "start")) {
+                if started { leave() } else { Task { await run() } }
             }
             .buttonStyle(.paper)
         }
         .padding(28)
-        .background(Color(uiColor: .systemBackground).ignoresSafeArea())
+        .background {
+            if onFinish == nil { Color(uiColor: .systemBackground).ignoresSafeArea() }
+        }
+        .task {
+            // Inside "just a moment" there's no start screen to read: it simply begins.
+            if onFinish != nil, !started { await run() }
+        }
         .animation(.calm, value: index)
         .animation(.calm, value: tensing)
     }
@@ -94,7 +104,12 @@ struct TensionReleaseView: View {
         return tensing ? areas[index].squeeze : areas[index].release
     }
 
+    private func leave() {
+        if let onFinish { onFinish() } else { dismiss() }
+    }
+
     private func run() async {
+        guard !started else { return }
         started = true
         for current in areas.indices {
             index = current
@@ -107,6 +122,7 @@ struct TensionReleaseView: View {
             try? await Task.sleep(for: .seconds(releaseSeconds))
             if Task.isCancelled { return }
         }
+        if let onFinish { onFinish(); return }
         withAnimation(.calm) { finished = true }
     }
 }

@@ -135,3 +135,22 @@ private struct HugFigure: View {
         .allowsHitTesting(false)
     }
 }
+
+/// The hug on its own, from "calm your body" on Today.
+struct HugSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage(OrbPalette.storageKey) private var palette: OrbPalette = .midnight
+    @State private var finished = false
+
+    var body: some View {
+        VStack(spacing: 26) {
+            Spacer()
+            HugView(palette: palette) { withAnimation(.calm) { finished = true } }
+            Spacer()
+            Button(finished ? "done" : "stop") { dismiss() }
+                .buttonStyle(.paper)
+        }
+        .padding(28)
+        .background(Color(uiColor: .systemBackground).ignoresSafeArea())
+    }
+}

@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 /// "I'm spiraling": first, a choice of how much. "Just a moment" is one small thing for the
-/// body (two breaths, a hug, or 5-4-3-2-1, whichever helped last time sits first), then one
+/// body (two breaths, a hug, 5-4-3-2-1, or releasing tension, whichever helped last time sits first), then one
 /// kind sentence and one anchor. "Work through it" is the whole way,
 /// one calm moment at a time, with as little to read as possible.
 /// 1. Breathe: the orb breathes three short breaths, and you breathe with it.
@@ -176,8 +176,11 @@ struct ThoughtResetView: View {
                     .padding(.horizontal, 28)
                     .transition(.calmSwap())
                 case .ground:
-                    // Grounding has its own quiet way out ("that's enough").
+                    // Grounding and tension each have their own quiet way out ("that's enough").
                     GroundingView { finishMoment() }
+                        .transition(.calmSwap())
+                case .tension:
+                    TensionReleaseView { finishMoment() }
                         .transition(.calmSwap())
                 }
             } else {
@@ -187,7 +190,7 @@ struct ThoughtResetView: View {
         .transition(.calmSwap())
     }
 
-    /// Breathe, hug, or 5-4-3-2-1: three soft words under the orb, no boxes.
+    /// Breathe, hug, 5-4-3-2-1, or release tension: four soft words under the orb, no boxes.
     /// The one that helped last time comes first and sits a little stronger.
     private var calmChoices: some View {
         let order = [lastCalm] + CalmChoice.allCases.filter { $0 != lastCalm }
@@ -196,7 +199,7 @@ struct ThoughtResetView: View {
             OrbView(palette: orbPalette, speed: 0.5, state: .resting, exercise: true)
                 .frame(width: 150, height: 150)
             Spacer()
-            HStack(spacing: 30) {
+            HStack(spacing: 14) {
                 ForEach(order) { choice in
                     let first = choice == lastCalm
                     Button {
@@ -211,8 +214,10 @@ struct ThoughtResetView: View {
                             Text(choice.label)
                                 .font(.system(first ? .body : .callout, design: .serif))
                                 .foregroundStyle(first ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
                         }
-                        .frame(minWidth: 64, minHeight: 64)
+                        .frame(minWidth: 62, minHeight: 64)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -801,7 +806,7 @@ enum ResetWords {
 
 /// The small things for the body in "just a moment".
 enum CalmChoice: String, CaseIterable, Identifiable {
-    case breathe, hug, ground
+    case breathe, hug, ground, tension
 
     static let storageKey = "lastCalmChoice"
     var id: String { rawValue }
@@ -811,6 +816,7 @@ enum CalmChoice: String, CaseIterable, Identifiable {
         case .breathe: "breathe"
         case .hug: "hug"
         case .ground: "5-4-3-2-1"
+        case .tension: "release"
         }
     }
 
@@ -819,6 +825,7 @@ enum CalmChoice: String, CaseIterable, Identifiable {
         case .breathe: "wind"
         case .hug: "heart"
         case .ground: "hand.raised"
+        case .tension: "figure.cooldown"
         }
     }
 }

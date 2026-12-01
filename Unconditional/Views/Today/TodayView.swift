@@ -40,6 +40,7 @@ struct TodayView: View {
     @State private var showBreathing = false
     @State private var showGrounding = false
     @State private var showTension = false
+    @State private var showHug = false
     @State private var showSteps = false
     @State private var showReset = false
     @State private var showSettings = false
@@ -152,6 +153,7 @@ struct TodayView: View {
             .sheet(isPresented: $showBreathing) { BreathingView() }
             .sheet(isPresented: $showGrounding) { GroundingView() }
             .sheet(isPresented: $showTension) { TensionReleaseView() }
+            .sheet(isPresented: $showHug) { HugSheet() }
             .sheet(isPresented: $showSteps) { StepPathsView() }
             .fullScreenCover(isPresented: $showReset) { ThoughtResetView() }
             .sheet(isPresented: $showSettings) { SettingsView() }
@@ -247,6 +249,7 @@ struct TodayView: View {
             Menu {
                 Section("calm your body") {
                     Button("Breathe for a minute", systemImage: "wind") { showBreathing = true }
+                    Button("Hug", systemImage: "heart") { showHug = true }
                     Button("5-4-3-2-1 grounding", systemImage: "hand.raised") { showGrounding = true }
                     Button("Release tension", systemImage: "figure.cooldown") { showTension = true }
                 }
