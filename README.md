@@ -5,9 +5,11 @@ A private iOS journal for working through self-doubt one day at a time. Write, s
 Everything stays on the phone. See [PRIVACY.md](PRIVACY.md).
 
 ## Screenshots
-| Today | Check in | Reflect | Insights |
-|---|---|---|---|
-| <img src="docs/screenshots/today.png" width="200" alt="Today: the orb, a greeting, and check in"> | <img src="docs/screenshots/check-in.png" width="200" alt="Check in: write, speak, or draw"> | <img src="docs/screenshots/reflect.png" width="200" alt="Reflect: a calendar of dots and this month's light"> | <img src="docs/screenshots/insights.png" width="200" alt="Insights: loops as bubbles and before/after orbs"> |
+| Today | Check in | Hug |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/today.png" width="220" alt="Today: the orb, good evening, check in, and i'm spiraling"> | <img src="docs/screenshots/check-in.png" width="220" alt="Check in: how do you want to start? write, speak, draw, or words"> | <img src="docs/screenshots/hug.png" width="220" alt="Hug: a soft figure holds the orb. Hug something soft, or imagine being held"> |
+| **Head and heart** | **Reflect** | **Anchors** |
+| <img src="docs/screenshots/head-and-heart.png" width="220" alt="Head and heart as two waves: understanding and feeling often move at different times"> | <img src="docs/screenshots/reflect.png" width="220" alt="Reflect: each month a branch with a leaf for every check-in"> | <img src="docs/screenshots/anchors.png" width="220" alt="Anchors: wins, things that made you laugh, and words to come back to, drawn as water"> |
 
 ## Screens
 - **Welcome tour**: on first launch, an animated orb and one idea per screen. One step asks which thoughts you tend to get stuck on: pick from general starters (not good enough, comparing myself, worrying about the future, people-pleasing, overthinking decisions, wasted effort, love and belonging) or name your own. Another asks what matters to you, so your values are there in Anchors from the start. Replay it from Settings.
