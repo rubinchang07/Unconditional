@@ -124,16 +124,7 @@ struct ReframeView: View {
                 Text("Seen this way, how heavy is the situation?")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                Slider(value: $headLight, in: 0...1)
-                    .accessibilityLabel("Seen this way, how heavy is the situation")
-                    .accessibilityValue(headLight < 0.5 ? "heavier" : "lighter")
-                HStack {
-                    Text("heavy")
-                    Spacer()
-                    Text("light")
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                HeavyLightSlider(lightness: $headLight, accessibilityLabel: "Seen this way, how heavy is the situation")
             }
         }
     }
@@ -147,16 +138,7 @@ struct ReframeView: View {
             Text(title)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            Slider(value: lightness, in: 0...10)
-                .accessibilityLabel(title)
-                .accessibilityValue(value.wrappedValue > 5 ? "heavier" : "lighter")
-            HStack {
-                Text("heavy")
-                Spacer()
-                Text("light")
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            HeavyLightSlider(lightness: lightness, range: 0...10, accessibilityLabel: title)
         }
     }
 

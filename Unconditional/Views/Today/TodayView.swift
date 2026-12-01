@@ -40,6 +40,7 @@ struct TodayView: View {
     @State private var showBreathing = false
     @State private var showGrounding = false
     @State private var showTension = false
+    @State private var showHug = false
     @State private var showSteps = false
     @State private var showReset = false
     @State private var showSettings = false
@@ -152,6 +153,7 @@ struct TodayView: View {
             .sheet(isPresented: $showBreathing) { BreathingView() }
             .sheet(isPresented: $showGrounding) { GroundingView() }
             .sheet(isPresented: $showTension) { TensionReleaseView() }
+            .sheet(isPresented: $showHug) { HugSheet() }
             .sheet(isPresented: $showSteps) { StepPathsView() }
             .fullScreenCover(isPresented: $showReset) { ThoughtResetView() }
             .sheet(isPresented: $showSettings) { SettingsView() }
@@ -247,6 +249,7 @@ struct TodayView: View {
             Menu {
                 Section("calm your body") {
                     Button("Breathe for a minute", systemImage: "wind") { showBreathing = true }
+                    Button("Hug", systemImage: "heart") { showHug = true }
                     Button("5-4-3-2-1 grounding", systemImage: "hand.raised") { showGrounding = true }
                     Button("Release tension", systemImage: "figure.cooldown") { showTension = true }
                 }
@@ -1021,21 +1024,10 @@ private struct SitView: View {
                 .brightness(isSet ? 0.06 * (lightness - 0.5) : 0)
                 .scaleEffect(isSet ? 0.85 + 0.25 * lightness : 0.95)
                 .frame(width: 170, height: 170)
-            VStack(spacing: 6) {
-                Slider(value: $lightness, in: 0...1, onEditingChanged: { editing in
-                    if editing { onTouch() }
-                })
-                .accessibilityLabel("How does this sit")
-                .accessibilityValue(isSet ? description : "Not set")
-                HStack {
-                    Text("heavy")
-                    Spacer()
-                    Text("light")
-                }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            }
-            .padding(.horizontal, 8)
+            HeavyLightSlider(lightness: $lightness, accessibilityLabel: "How does this sit",
+                             accessibilityValue: isSet ? description : "Not set",
+                             onEditingChanged: { editing in if editing { onTouch() } })
+                .padding(.horizontal, 8)
             Spacer(minLength: 0)
             Spacer(minLength: 0)
         }
