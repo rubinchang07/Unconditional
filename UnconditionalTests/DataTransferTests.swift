@@ -110,6 +110,21 @@ struct DataTransferTests {
         #expect(!valueLink.isConfirmed)
     }
 
+    @Test("A good moment's unchosen effort stays unchosen after restore")
+    func unchosenEffort() throws {
+        let old = oldPhone.mainContext
+        let moment = Win(text: "a calm walk", createdAt: day)
+        moment.effortChosen = false
+        old.insert(moment)
+        old.insert(Win(text: "Finished the problem set", effortToOutcome: 0.2, createdAt: day.addingTimeInterval(60)))
+        let file = try DataTransfer.encode(DataTransfer.snapshot(from: old))
+
+        let new = newPhone.mainContext
+        _ = try DataTransfer.restore(DataTransfer.decode(file), into: new)
+        let wins = try new.fetch(FetchDescriptor<Win>(sortBy: [SortDescriptor(\.createdAt)]))
+        #expect(wins.map(\.effortChosen) == [false, true])
+    }
+
     @Test("Files from before map links were exported still open")
     func olderFile() throws {
         var snapshot = try DataTransfer.snapshot(from: oldPhone.mainContext)

@@ -49,7 +49,7 @@ struct AnchorCard: View {
                 }
             }
         case .win(let win):
-            Label(win.text, systemImage: "sparkle")
+            Label(win.displayText, systemImage: "sparkle")
                 .font(.system(.body, design: .serif))
         case .value(let value):
             VStack(spacing: 6) {

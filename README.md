@@ -39,7 +39,7 @@ Everything stays on the phone. See [PRIVACY.md](PRIVACY.md).
 | `Loop` | name, pattern, core belief, sort order | has many `Entry`, `MapLink` |
 | `Entry` | date, kind (write/speak/draw), text, drawing data, good moment, self-compassion answers | belongs to one `Loop`, has one optional `Reframe` |
 | `Reframe` | trigger, core belief, evidence for/against, kinder read, small step, distress and belief before/after | belongs to one `Entry` |
-| `Win` | date, text, meaning, effort-to-outcome (0 to 1), kept at the surface | none |
+| `Win` | date, text, meaning, effort-to-outcome (0 to 1) and whether it was chosen, kept at the surface | none |
 | `PersonalValue` | name, meaning, lived lately (0 to 10) | none |
 | `ResetThought` | thought, perspective, sort order | belongs to one `Loop` |
 | `SavedReminder` | text | none |

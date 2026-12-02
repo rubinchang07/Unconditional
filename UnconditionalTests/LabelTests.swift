@@ -91,3 +91,35 @@ struct WinSettlingTests {
         #expect(result.settled.isEmpty)
     }
 }
+
+/// A Words check-in kept as a win shows only its words, never the stored format.
+@MainActor
+struct WordsWinTests {
+    @Test("A Words win shows just the words, without an effort label")
+    func wordsWin() {
+        let win = Win(text: "pretty (lighter, quite) · silly (lighter, quite) · blissful (lighter, a little)")
+        #expect(win.keptWords == ["pretty", "silly", "blissful"])
+        #expect(win.displayText == "pretty · silly · blissful")
+        #expect(!win.showsEffort)
+    }
+
+    @Test("Ordinary wins are left exactly as written, even with brackets", arguments: [
+        "Finished the problem set",
+        "finished the essay (finally)",
+        "called mom (lighter) · went for a walk",
+        "",
+    ])
+    func ordinaryWin(text: String) {
+        let win = Win(text: text)
+        #expect(win.keptWords == nil)
+        #expect(win.displayText == text)
+        #expect(win.showsEffort)
+    }
+
+    @Test("A good moment sent from a check-in hides the effort label it never asked for")
+    func unchosenEffort() {
+        let win = Win(text: "a calm walk")
+        win.effortChosen = false
+        #expect(!win.showsEffort)
+    }
+}

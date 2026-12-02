@@ -799,7 +799,11 @@ private struct WinContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
-                Text(win.text)
+                if let words = win.keptWords {
+                    WinWordBubbles(words: words)
+                } else {
+                    Text(win.text)
+                }
                 Spacer(minLength: 8)
                 if win.isPinned {
                     Image(systemName: "pin.fill")
@@ -811,10 +815,32 @@ private struct WinContent: View {
             if !win.meaning.isEmpty {
                 Text(win.meaning).font(.callout).foregroundStyle(.secondary)
             }
-            Text(win.effortLabel.lowercased())
-                .font(.caption)
-                .foregroundStyle(.tint)
+            if win.showsEffort {
+                Text(win.effortLabel.lowercased())
+                    .font(.caption)
+                    .foregroundStyle(.tint)
+            }
         }
+    }
+}
+
+/// A Words win as the words themselves, each in a soft bubble like on the Words screen.
+private struct WinWordBubbles: View {
+    let words: [String]
+
+    var body: some View {
+        ChipFlow(spacing: 6) {
+            ForEach(Array(words.enumerated()), id: \.offset) { _, word in
+                Text(word)
+                    .font(.system(.body, design: .serif))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(.tint.opacity(0.18), in: Capsule())
+                    .overlay(Capsule().strokeBorder(.tint.opacity(0.25), lineWidth: 0.5))
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(words.joined(separator: ", "))
     }
 }
 
