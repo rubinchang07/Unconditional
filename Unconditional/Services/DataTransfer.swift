@@ -132,6 +132,8 @@ enum DataTransfer {
         var effortToOutcome: Double
         /// Optional so older files still open.
         var isPinned: Bool?
+        /// Optional so older files still open; missing means it was chosen.
+        var effortChosen: Bool?
     }
 
     struct ValueRecord: Codable {
@@ -216,7 +218,7 @@ enum DataTransfer {
         }
         s.wins = try all(Win.self).map {
             WinRecord(createdAt: $0.createdAt, text: $0.text, meaning: $0.meaning, effortToOutcome: $0.effortToOutcome,
-                      isPinned: $0.isPinned)
+                      isPinned: $0.isPinned, effortChosen: $0.effortChosen)
         }
         s.values = try all(PersonalValue.self).map {
             ValueRecord(name: $0.name, meaning: $0.meaning, livedLately: $0.livedLately, createdAt: $0.createdAt,
@@ -356,6 +358,7 @@ enum DataTransfer {
             if winKeys.contains(key(r.createdAt, r.text)) { summary.skipped += 1; continue }
             let win = Win(text: r.text, meaning: r.meaning, effortToOutcome: r.effortToOutcome, createdAt: r.createdAt)
             win.isPinned = r.isPinned ?? false
+            win.effortChosen = r.effortChosen ?? true
             context.insert(win)
             summary.added += 1
         }

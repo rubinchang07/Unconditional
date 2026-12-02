@@ -80,7 +80,7 @@ struct WinsList: View {
                 Section("\(wins.count) logged") {
                     ForEach(wins) { win in
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(win.text)
+                            Text(win.displayText)
                             if !win.meaning.isEmpty {
                                 Text(win.meaning)
                                     .font(.callout)
@@ -88,8 +88,10 @@ struct WinsList: View {
                             }
                             HStack(spacing: 6) {
                                 Text(win.createdAt, format: .dateTime.month().day())
-                                Text("·")
-                                Text(win.effortLabel)
+                                if win.showsEffort {
+                                    Text("·")
+                                    Text(win.effortLabel)
+                                }
                             }
                             .font(.caption)
                             .foregroundStyle(.secondary)

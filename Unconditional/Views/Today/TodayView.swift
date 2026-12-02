@@ -970,7 +970,7 @@ struct WinReminderView: View {
                 if let win {
                     if showWin {
                         VStack(spacing: 6) {
-                            Text(win.text)
+                            Text(win.displayText)
                                 .font(.system(.body, design: .serif))
                             Text(win.createdAt, format: .dateTime.month().day())
                                 .font(.caption)
@@ -1078,7 +1078,9 @@ private struct GoodMomentSheet: View {
             Button("Add to Anchors") {
                 let words = entry.text.trimmingCharacters(in: .whitespacesAndNewlines)
                 let title = words.isEmpty ? "A good moment" : String(words.prefix(140))
-                context.insert(Win(text: title))
+                let win = Win(text: title)
+                win.effortChosen = false
+                context.insert(win)
                 try? context.save()
                 sendingToAnchors = true
                 Task {
