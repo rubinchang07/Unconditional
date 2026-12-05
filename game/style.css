@@ -1,0 +1,95 @@
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #0b0f22;
+  color: #eef2ff;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  font-family: ui-serif, Georgia, "Times New Roman", serif;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+
+/* On a phone held upright, the game sits near the top and the controls get the space below. */
+@media (orientation: portrait) and (pointer: coarse) {
+  #stage { align-items: flex-start; padding-top: calc(env(safe-area-inset-top) + 24px); }
+}
+
+#view {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  border-radius: 6px;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  background: radial-gradient(ellipse at center, rgba(11, 15, 34, 0.35), rgba(11, 15, 34, 0.8));
+}
+.overlay[hidden] { display: none; }
+.overlay h1 { margin: 0; font-weight: 600; font-size: clamp(28px, 7vw, 48px); letter-spacing: 0.02em; }
+.overlay .sub { margin: 0 0 18px; color: #9cc2ff; font-style: italic; font-size: clamp(15px, 3.5vw, 20px); }
+.overlay .hint { color: #b9a2db; font-size: 14px; max-width: 30em; padding: 0 20px; line-height: 1.5; }
+.buttons { display: flex; flex-direction: column; gap: 10px; }
+.overlay button {
+  font: inherit;
+  font-size: 18px;
+  min-width: 240px;
+  padding: 12px 22px;
+  border-radius: 14px;
+  border: none;
+  color: #0b0f22;
+  background: #9db8d2;
+  cursor: pointer;
+}
+.overlay button#btn-continue { background: #f6c38b; }
+
+/* Touch controls: only shown once the device has been touched. */
+#controls {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  display: none;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 18px) calc(env(safe-area-inset-left) + 16px);
+  pointer-events: none;
+}
+body.touch #controls { display: flex; }
+body.menu #controls { display: none; }
+.cluster { display: flex; gap: 14px; pointer-events: auto; }
+.cluster.right { flex-direction: row; align-items: flex-end; }
+.pad {
+  width: 74px; height: 74px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px;
+  color: rgba(238, 242, 255, 0.85);
+  background: rgba(157, 184, 210, 0.16);
+  border: 2px solid rgba(157, 184, 210, 0.35);
+  font-family: system-ui, sans-serif;
+}
+.pad.shine { color: #f6c38b; margin-bottom: 40px; }
+.pad.down { background: rgba(157, 184, 210, 0.4); }
+
+@media (orientation: landscape) and (pointer: coarse) {
+  .pad { width: 64px; height: 64px; font-size: 24px; background: rgba(157, 184, 210, 0.12); }
+}
