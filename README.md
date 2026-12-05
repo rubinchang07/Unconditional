@@ -4,6 +4,8 @@ A private iOS journal for working through self-doubt one day at a time. Write, s
 
 Everything stays on the phone. See [PRIVACY.md](PRIVACY.md).
 
+There is also a small pixel-art game set in the app's world in [`game/`](game/README.md).
+
 ## Screenshots
 | Today | Check in | Hug |
 |:---:|:---:|:---:|
